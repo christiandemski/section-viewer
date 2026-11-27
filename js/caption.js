@@ -84,7 +84,7 @@ function cpPin(g, cx, cy, R, color) {
 }
 // Zählwerk: jede Ziffer rollt wie bei einem Kilometerzähler, sobald alle Stellen rechts davon von 9 auf 0 springen
 function cpOdometer(g, c, L, num, v, x, base) {
-  const n = String(num.to).padStart(num.dec + 1, '0').length, lh = L.N * 1.08;
+  const n = L.cols.length, lh = L.N * 1.08;
   g.save();
   cpClip(g, x - 6 * c.u, base - L.N * 0.84, L.numW + 12 * c.u, L.N * 0.94);
   g.font = L.fN; g.fillStyle = c.text;
@@ -94,9 +94,10 @@ function cpOdometer(g, c, L, num, v, x, base) {
     const frac = k === 0 ? pos - Math.floor(pos) : Math.max(0, v % 10 ** k - (10 ** k - 1));
     const lead = k > num.dec && Math.floor(pos) === 0, y = base - frac * lh;
     g.textAlign = 'center';
-    if (!lead) g.fillText(d, cx + L.colW / 2, y);
-    if (frac > 0) g.fillText((d + 1) % 10, cx + L.colW / 2, y + lh);
-    cx += L.colW;
+    const w = L.cols[n - 1 - k];
+    if (!lead) g.fillText(d, cx + w / 2, y);
+    if (frac > 0) g.fillText((d + 1) % 10, cx + w / 2, y + lh);
+    cx += w;
     if (k === num.dec && num.dec) { g.textAlign = 'left'; g.fillText(',', cx, base); cx += L.comW; }
   }
   g.restore();
@@ -266,12 +267,13 @@ const CP_ANIMS = {
     layout(c, k) {
       const u = c.u, N = (k.num ? 84 : 56) * u, pad = 18 * u;
       const fN = c.F(c.wght, N), fU = c.F(c.wght, N * 0.4), fT = c.F(c.wght, 18 * u), fS = c.F(c.light, 22 * u);
-      let numW, colW = 0, comW = 0;
+      let numW, cols = [], comW = 0;
       if (k.num) {
-        // feste Spaltenbreite je Ziffer, damit die Zahl beim Zählen nicht zappelt
-        colW = Math.max(...[...'0123456789'].map(d => cpWidth(fN, d)));
+        // feste Spalte je Stelle, so breit wie deren Endziffer: die Zahl zappelt beim Zählen nicht
+        // und steht am Ende ohne Lücken, auch bei schmalen Ziffern wie der 1
+        cols = [...String(k.num.to).padStart(k.num.dec + 1, '0')].map(d => cpWidth(fN, d));
         comW = cpWidth(fN, ',');
-        numW = String(k.num.to).padStart(k.num.dec + 1, '0').length * colW + (k.num.dec ? comW : 0);
+        numW = cols.reduce((a, w) => a + w, 0) + (k.num.dec ? comW : 0);
       } else numW = cpWidth(fN, k.big);
       const unitW = k.unit ? 8 * u + cpWidth(fU, k.unit) : 0, ls = 2 * u + 'px';
       const cw = Math.max(numW + unitW, k.tag ? cpWidth(fT, k.tag, ls) : 0, k.sub ? cpWidth(fS, k.sub) : 0);
@@ -285,7 +287,7 @@ const CP_ANIMS = {
       const subY = k.sub ? (yy += 14 * u + 22 * u * 0.74) : 0;
       if (k.sub) yy += 22 * u * 0.24;
       const w = cw + 2 * pad, h = yy + 1.7 * pad;
-      return {N, pad, fN, fU, fT, fS, ls, colW, comW, numW, cw, tagY, numY, barY, subY, w, h, W: Math.ceil(w + 2 * c.M), H: Math.ceil(h + 2 * c.M)};
+      return {N, pad, fN, fU, fT, fS, ls, cols, comW, numW, cw, tagY, numY, barY, subY, w, h, W: Math.ceil(w + 2 * c.M), H: Math.ceil(h + 2 * c.M)};
     },
     // Ziffern rollen von 0 bis zum Kilometer, ein Balken läuft mit, am Ende ein kurzer Puls der Zahl
     draw(g, c, k, L, {ti}) {
