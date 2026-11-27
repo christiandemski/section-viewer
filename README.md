@@ -12,13 +12,35 @@ Kleine Web-App, die Kilometer und Höhenmeter einer Rad-, Lauf- oder Wandertour 
 - **Ortsnamen** über OpenStreetMap (Nominatim) abrufen und von Hand korrigieren.
 - **Export** der Tabelle in die Zwischenablage oder als CSV.
 - **Overlay für Videos**: Zähler, Mini-Karte und Höhenprofil als PNG-Sequenz (ZIP) oder Einzelbild, für 1080p oder 4K, mit Zeitraffer. Layout, Schrift, Farben und Karte lassen sich gestalten und als Vorlage (`.json`) speichern.
-- **Einblendung**: kurze, animierte Einblendung eines Orts oder eines Kilometers ohne laufende Werte, als PNG-Sequenz (ZIP) oder Standbild, im Stil des Overlays (Schrift, Farben, Hintergrund, Größe und Bilder/s kommen aus dessen Gestaltung). Animationen: Balken, Stecknadel, Schreibmaschine, Gipfel mit hochzählender Höhe, Zähler (Ziffern rollen bis zum Kilometer), Streifen (schräg wie die Laufansicht) und Schild. Optional eine Zusatzzeile mit Kilometer, Höhe, Aufstieg, Zeit, Uhrzeit, Schnitt oder Pace/Tempo des letzten Kilometers; Halbmarathon und Marathon werden beim Laufen von selbst beschriftet. Punkte wie bei „Eigene Punkte“, alle auf einmal als ZIP.
+- **Einblendung**: kurze, animierte Einblendung eines Orts oder eines Kilometers ohne laufende Werte, als PNG-Sequenz (ZIP) oder Standbild, im Stil des Overlays (Schrift, Farben, Hintergrund, Größe und Bilder/s kommen aus dessen Gestaltung). Animationen: Balken, Stecknadel, Schreibmaschine, Gipfel mit hochzählender Höhe, Zähler (Ziffern rollen bis zum Kilometer), Streifen (schräg wie die Laufansicht) und Schild. Optional eine Zusatzzeile mit Kilometer, Höhe, Aufstieg, Zeit, Uhrzeit, Schnitt oder Pace/Tempo des letzten Kilometers; Halbmarathon und Marathon werden beim Laufen von selbst beschriftet. Punkte wie bei „Eigene Punkte“, alle auf einmal als ZIP. Anleitung unter [Einblendungen anlegen](#einblendungen-anlegen).
 - **Story-Creator**: ein Bild der Tour oder des Laufs für Beiträge und Stories (9:16, 4:5, 1:1) mit Strecke, Höhenprofil, Titel, Start → Ziel, Datum und Kennzahlen. Hintergrund transparent (als Sticker), Farbverlauf, Karte (OpenStreetMap), eigenes Foto (wird nur im Browser verarbeitet, auch per Ziehen auf die Seite) oder Farbe. Wahlweise **animiert**: Strecke und Profil zeichnen sich, die Kennzahlen erscheinen nacheinander und zählen hoch; gespeichert als MP4 (H.264, 30 Bilder/s, im Browser per WebCodecs erzeugt). Sonst Speichern als PNG oder auf dem Handy direkt teilen. Bei Stories lassen sich die von Instagram verdeckten Bereiche einblenden. Die Gestaltung wird je Sportart gemerkt.
 - **Tageskarte**: bildfüllende Zwischenkarte im Format 16:9 (HD oder 4K) für Videos, je Tag oder für die ganze Tour, mit Titel („Tag 3“), Start → Ziel, Datum, Kennzahlen, Strecke und Höhenprofil in drei Anordnungen. Start und Ziel kommen aus den Ortsnamen der Tabelle (bei Bedarf nur diese Punkte abrufen) oder werden von Hand eingetragen. Hintergrund transparent (als Ebene in Premiere), eigenes Foto oder Farbe. Speichern als PNG oder alle Tage auf einmal als ZIP. Wahlweise **animiert** (Titel, Orte und Datum blenden ein, Strecke und Profil zeichnen sich, die Kennzahlen zählen hoch): mit Farbe oder Foto als MP4 in HD oder 4K, mit transparentem Hintergrund als PNG-Sequenz (ZIP) für Premiere. Die Gestaltung wird je Sportart gemerkt.
 - **Session speichern**: Dateien, eigene Punkte, Einstellungen und Ortsnamen in einer `_session.json` sichern. Um später oder auf einem anderen Gerät weiterzumachen, die Datei einfach auf die Seite ziehen.
 
 - **Rad, Lauf oder Wandern**: Umschalter oben rechts. Beim Wandern heißt es Gehzeit; Pausen zählen erst unter 0,2 m/s, damit steile Anstiege dazugehören. Dazu Ø Tempo und Ø Aufstieg (hm/h), Abschnitte ab 1 km und Waldfarben in Oberfläche, Overlay, Story und Tageskarte. Die Sportart kommt aus der Datei (FIT, GPX-`<type>`) oder notfalls aus dem Dateinamen; ein automatischer Wechsel lässt sich mit einem Klick zurücknehmen.
 - **Laufen**: Im Laufmodus zeigt die Seite Pace (min/km) statt km/h, Laufzeit statt Fahrzeit, Schritte pro Minute statt Kadenz, eine Spalte Split-Pace (Pace seit dem vorigen Tabellenpunkt) und Abschnitte ab 1 km, in eigenem Design. Dazu kommen Wettkampf-Marken (5 km, 10 km, Halbmarathon, Marathon), eine eigene Overlay-Gestaltung (Rad und Lauf merken sich ihre Gestaltung getrennt) und im Overlay eine über 15 s geglättete Pace. FIT- und GPX-Dateien, die ihre Sportart angeben, schalten beim Öffnen einer neuen Tour automatisch um; die Wahl wird gemerkt und in der Session gespeichert.
+
+## Einblendungen anlegen
+
+1. **Vorbereiten**: FIT- oder GPX-Datei laden, oben die Sportart wählen (Rad, Lauf oder Wandern) und den Reiter **Einblendung** öffnen.
+2. **Inhalt wählen** (Gruppe „Einblendung“):
+   - **Inhalt**: „Ort“ blendet einen Ortsnamen ein, „Kilometer“ eine Kilometermarke.
+   - **Animation**: Balken, Stecknadel, Schreibmaschine, Gipfel mit Höhe, Zähler, Streifen oder Schild.
+   - **Dauer**: wie lange die Einblendung insgesamt zu sehen ist (Standard 5 s).
+   - **Punkte**: die Stellen, mit Leerzeichen getrennt – `12,5` = bei km 12,5, `1:30:00` = 1½ Stunden nach dem Start, `@14:35` = um 14:35 Uhr. Leer = die „Eigenen Punkte“ aus dem Reiter „Abschnitte“.
+   - **Beschriftung** (optional): kleine Zeile über dem Text, z. B. „Gipfel“ oder „Etappenziel“; gilt für alle Punkte.
+   - **Ausblenden**: Mit Haken verschwindet die Einblendung am Ende animiert.
+3. **Ortsnamen prüfen** (Gruppe „Ort“): Unter „Vorschau für“ den Punkt wählen, im Feld „Ortsname“ korrigieren (gilt auch für Tabelle und Overlay). Fehlende Namen holt „Fehlende Orte abrufen“ von OpenStreetMap.
+4. **Zusatzzeile** (optional): z. B. Kilometer, Höhe, Fahr-/Lauf-/Gehzeit, Uhrzeit, Ø Tempo oder Pace über den letzten Kilometer.
+5. **Ansehen und speichern**: ▶ spielt die Vorschau in Schleife, der Schieberegler springt zu einem Zeitpunkt.
+   - **PNG-Sequenz speichern (ZIP)**: die Einblendung für den gewählten Punkt.
+   - **Alle Punkte (ZIP)**: je Punkt eine Sequenz, jede in einem eigenen Ordner.
+   - **Standbild (PNG)**: nur das fertige Bild, ohne Animation.
+6. **In Premiere Pro**: ZIP entpacken, „Datei › Importieren“, das **erste Bild** des Ordners wählen und **„Bildsequenz“** anhaken, dann den Clip auf eine Spur über das Video legen; der Hintergrund ist transparent. Stimmt die Länge nicht, unter „Ändern › Filmmaterial interpretieren“ die Framerate auf den Wert aus dem Overlay setzen (Standard 25 Bilder/s).
+
+**Aussehen**: Schrift, Farben, Hintergrundkasten, Ecken, Schatten, Größe (1080p/4K) und Bilder/s kommen aus dem Reiter **Video-Overlay**, damit Overlay und Einblendung zusammenpassen.
+
+**Beispiel Marathon**: Sportart „Lauf“, Inhalt „Kilometer“, Animation „Zähler“, Punkte `10 21,1 30 40 42,2`, in der Zusatzzeile „Laufzeit“ und „Pace letzter km“ anhaken, dann „Alle Punkte (ZIP)“. Das ergibt fünf Sequenzen; 21,1 und 42,2 sind automatisch mit HALBMARATHON und MARATHON beschriftet.
 
 ## Datenschutz
 
