@@ -561,6 +561,8 @@ function ovRefresh() {
       (fontAvailable(c.fam) ? '' : ` · ${c.fam} nicht verfügbar (offline und nicht installiert) – Ersatzschrift wird verwendet`);
   }
   ovRender();
+  // Die Einblendung übernimmt die Gestaltung und die Ortsnamen des Overlays
+  cpRefresh();
 }
 
 // Lädt die benötigten Schriftschnitte; true, wenn dabei etwas neu geladen wurde

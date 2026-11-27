@@ -188,14 +188,14 @@ input[type=color]{width:100%;height:36px;padding:3px;background:var(--surface);b
 .exports+.hint{margin:-4px 0 10px}
 .ovpreview,.pcpreview{border-radius:10px;padding:14px;background:#3b424b repeating-conic-gradient(#333a42 0 25%,transparent 0 50%) 0 0/24px 24px}
 /* Vorschauen passen immer ganz auf den Bildschirm; object-fit hält das Seitenverhältnis */
-#ovCanvas{display:block;max-width:100%;height:auto;max-height:calc(100vh - var(--head) - 280px);min-height:80px;object-fit:contain;margin:0 auto}
+#ovCanvas,#cpCanvas{display:block;max-width:100%;height:auto;max-height:calc(100vh - var(--head) - 280px);min-height:80px;object-fit:contain;margin:0 auto}
 #pcCanvas{display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - var(--head) - 230px);min-height:300px;object-fit:contain}
 #dcCanvas{display:block;width:100%;height:auto}
 .studio.wide-preview{grid-template-columns:minmax(320px,400px) minmax(0,1fr)}
 .player{display:flex;align-items:center;gap:10px;margin:12px 0 2px}
 .player button.icon{width:38px;padding:0;font-size:14px}
-#ovSlider,#pcSlider,#dcSlider{flex:1}
-#ovTime,#pcTime,#dcTime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink2);min-width:52px;text-align:right}
+#ovSlider,#pcSlider,#dcSlider,#cpSlider{flex:1}
+#ovTime,#pcTime,#dcTime,#cpTime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink2);min-width:52px;text-align:right}
 .more{margin-top:12px;font-size:13px;color:var(--ink2)}
 .more summary{cursor:pointer;font-weight:500;color:var(--ink2)}
 .more p{margin:8px 0 0}
@@ -203,7 +203,7 @@ input[type=color]{width:100%;height:36px;padding:3px;background:var(--surface);b
 @media (max-width:900px){
   .studio,.studio.wide-preview{grid-template-columns:1fr}
   .stage-col{position:static;order:-1}
-  #ovCanvas,#pcCanvas{max-height:55vh}
+  #ovCanvas,#pcCanvas,#cpCanvas{max-height:55vh}
 }
 /* Handy: Kopf darf umbrechen, Sportart als eigene Zeile, Reiter auf voller Breite */
 @media (max-width:600px){

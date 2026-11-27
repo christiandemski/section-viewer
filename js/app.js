@@ -30,6 +30,7 @@ function setSport(sport) {
   ovSportChanged(changed);
   pcSportChanged(changed);
   dcSportChanged(changed);
+  cpSportChanged(changed);
 }
 for (const box of [$('sport'), $('sportPick')]) box.addEventListener('click', ev => {
   const b = ev.target.closest('button');
@@ -52,7 +53,7 @@ function showTab(name, focus) {
   }
   try { localStorage.setItem('sectionviewer.tab', name); } catch {}
   // Diagramm und Vorschauen kennen ihre Breite erst, wenn sie sichtbar sind
-  if (state.track) { if (name === 'sections') renderChart(); if (name === 'story') pcRefresh(); if (name === 'daycard') dcRefresh(); }
+  if (state.track) { if (name === 'sections') renderChart(); if (name === 'story') pcRefresh(); if (name === 'daycard') dcRefresh(); if (name === 'caption') cpRefresh(); }
 }
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('[role=tab]'); if (b) showTab(b.dataset.tab); });
 $('tabs').addEventListener('keydown', ev => {
@@ -92,7 +93,7 @@ $('status').addEventListener('click', ev => {
 });
 
 // Entfernen lässt sich kurz rückgängig machen
-const UNDO_FIELDS = ['custom', 'ovStart', 'pcTitle', ...DC_TEXTS];
+const UNDO_FIELDS = ['custom', 'ovStart', 'pcTitle', ...DC_TEXTS, ...CP_TEXTS];
 let undoState = null, undoTimer = 0;
 function withUndo(text) {
   undoState = {stages: [...state.stages], manualOrder: state.manualOrder, fields: Object.fromEntries(UNDO_FIELDS.map(id => [id, $(id).value]))};
@@ -155,7 +156,7 @@ $('reset').addEventListener('click', () => {
   state.manualOrder = false;
   $('custom').value = '';
   $('ovStart').value = '';
-  for (const id of ['pcTitle', ...DC_TEXTS]) $(id).value = '';
+  for (const id of ['pcTitle', ...DC_TEXTS, ...CP_TEXTS]) $(id).value = '';
   combine();
   update();
   show();
@@ -239,7 +240,8 @@ $('sessionSave').addEventListener('click', async () => {
     sport: state.sport, race: $('race').checked, manualOrder: state.manualOrder, thr: state.thr, auto: state.auto,
     interval: $('interval').value, custom: $('custom').value, ovStart: $('ovStart').value,
     overlay: ovSettings(OV_SAVED), postcard: pcSettings(), pcTitle: $('pcTitle').value,
-    daycard: dcSettings(), ...Object.fromEntries(DC_TEXTS.map(id => [id, $(id).value])), places: along(places), marks: along(marks),
+    daycard: dcSettings(), ...Object.fromEntries(DC_TEXTS.map(id => [id, $(id).value])),
+    caption: cpSettings(), ...Object.fromEntries(CP_TEXTS.map(id => [id, $(id).value])), places: along(places), marks: along(marks),
   });
   download(new Blob([json], {type: 'application/json'}), (multi() ? 'tour' : S[0].name.replace(/\.[^.]+$/, '')) + '_session.json');
 });
@@ -268,7 +270,7 @@ async function loadSession(saved, fileName) {
   state.manualOrder = saved.manualOrder === true;
   if (Number.isFinite(saved.thr) && saved.thr >= 0) state.thr = saved.thr;
   if (typeof saved.auto === 'boolean') state.auto = saved.auto;
-  for (const id of ['custom', 'ovStart', 'pcTitle', ...DC_TEXTS]) $(id).value = typeof saved[id] === 'string' ? saved[id] : '';
+  for (const id of ['custom', 'ovStart', 'pcTitle', ...DC_TEXTS, ...CP_TEXTS]) $(id).value = typeof saved[id] === 'string' ? saved[id] : '';
   if ([...$('interval').options].some(o => o.value === saved.interval)) {
     $('interval').value = saved.interval;
     try { localStorage.setItem(SPORT[state.sport].store, saved.interval); } catch {}
@@ -276,6 +278,7 @@ async function loadSession(saved, fileName) {
   if (saved.overlay && typeof saved.overlay === 'object') ovApply(saved.overlay, OV_SAVED);
   if (saved.postcard && typeof saved.postcard === 'object') ovApply(saved.postcard, PC_SAVED);
   if (saved.daycard && typeof saved.daycard === 'object') ovApply(saved.daycard, DC_SAVED);
+  if (saved.caption && typeof saved.caption === 'object') ovApply(saved.caption, CP_SAVED);
   // Ortsnamen nur ergänzen; eigene Korrekturen in diesem Browser haben Vorrang
   for (const [k, v] of Object.entries(saved.places || {})) if (typeof v === 'string' && v && !(k in places)) places[k] = v;
   for (const k of Object.keys(saved.marks || {})) marks[k] = 1;

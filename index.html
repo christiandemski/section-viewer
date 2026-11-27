@@ -25,6 +25,7 @@
     <nav class="tabs" id="tabs" role="tablist" aria-label="Bereiche">
       <button role="tab" id="tab-sections" data-tab="sections" aria-controls="panel-sections">Abschnitte</button>
       <button role="tab" id="tab-overlay" data-tab="overlay" aria-controls="panel-overlay">Video-Overlay</button>
+      <button role="tab" id="tab-caption" data-tab="caption" aria-controls="panel-caption">Einblendung</button>
       <button role="tab" id="tab-story" data-tab="story" aria-controls="panel-story">Story</button>
       <button role="tab" id="tab-daycard" data-tab="daycard" aria-controls="panel-daycard">Tageskarte</button>
     </nav>
@@ -240,6 +241,73 @@
       </div>
     </section>
 
+    <!-- Einblendung -->
+    <section id="panel-caption" class="panel" role="tabpanel" aria-labelledby="tab-caption" hidden>
+      <div class="studio" id="cpCard">
+        <div class="settings">
+          <details class="group" open>
+            <summary>Einblendung</summary>
+            <div class="grid">
+              <div><label for="cpKind">Inhalt</label><select id="cpKind"><option value="place" selected>Ort</option><option value="km">Kilometer</option></select></div>
+              <div id="cpAnimPlaceWrap"><label for="cpAnimPlace">Animation</label><select id="cpAnimPlace"></select></div>
+              <div id="cpAnimKmWrap"><label for="cpAnimKm">Animation</label><select id="cpAnimKm"></select></div>
+              <div><label for="cpDur">Dauer (s)</label><input id="cpDur" type="number" min="1" max="60" step="0.5" value="5"></div>
+              <div class="wide">
+                <div class="labelrow"><label for="cpAt">Punkte</label><button class="info" data-help="cpAtHelp" aria-expanded="false" title="Schreibweisen">?</button></div>
+                <input id="cpAt" type="text" placeholder="wie „Eigene Punkte“" autocomplete="off">
+                <div class="hint" id="cpAtHelp" hidden>Schreibweise wie bei „Eigene Punkte“, z. B. <code>12,5</code>, <code>1:30:00</code> oder <code>@14:35</code>, mit Leerzeichen getrennt. Leer = die eigenen Punkte der Tabelle.</div>
+              </div>
+              <div class="wide"><label for="cpLabel">Beschriftung</label><input id="cpLabel" type="text" placeholder="optional" autocomplete="off"></div>
+            </div>
+            <div class="chips"><label class="chip"><input type="checkbox" id="cpOut" checked>Ausblenden</label></div>
+            <div class="hint">„Beschriftung“ steht klein über dem Ort bzw. der Zahl und gilt für alle Punkte. Ohne Beschriftung erscheinen beim Laufen Halbmarathon und Marathon von selbst.</div>
+          </details>
+
+          <details class="group" open>
+            <summary>Ort</summary>
+            <div class="grid">
+              <div class="wide"><label for="cpPick">Vorschau für</label><select id="cpPick"></select></div>
+              <div class="wide"><label for="cpPlace">Ortsname</label><input id="cpPlace" type="text" autocomplete="off"></div>
+            </div>
+            <div class="btnrow" style="margin-top:10px"><button id="cpFetch" type="button" class="small" hidden title="Sendet nur die Koordinaten dieser Punkte an OpenStreetMap (Nominatim); die Namen landen in der Tabelle">Fehlende Orte abrufen</button></div>
+          </details>
+
+          <details class="group" open>
+            <summary>Zusatzzeile</summary>
+            <div class="chips" id="cpChecksPlace"></div>
+            <div class="chips" id="cpChecksKm"></div>
+          </details>
+
+          <details class="group">
+            <summary>Gestaltung</summary>
+            <p class="hint">Schrift, Farben, Hintergrund, Ecken, Schatten, Größe, Bilder/s und „Zählen ab“ kommen aus dem Video-Overlay, damit Overlay und Einblendung zusammenpassen. Ändern unter „Video-Overlay“.</p>
+          </details>
+        </div>
+
+        <div class="stage-col">
+          <div class="card preview-card">
+            <div class="exports">
+              <button id="cpZip" class="primary">PNG-Sequenz speichern (ZIP)</button>
+              <button id="cpPng" title="Die fertig eingeblendete Einblendung als einzelnes Bild">Standbild (PNG)</button>
+              <button id="cpAll" title="Je Punkt eine Sequenz, alle in einem ZIP">Alle Punkte (ZIP)</button>
+            </div>
+            <div class="hint" id="cpProg" role="status"></div>
+            <div class="ovpreview"><canvas id="cpCanvas" aria-label="Vorschau der Einblendung"></canvas></div>
+            <div class="player">
+              <button id="cpPlay" class="icon" title="Vorschau in Schleife abspielen" aria-label="Vorschau abspielen">▶</button>
+              <input id="cpSlider" type="range" min="0" max="5" step="any" value="2.5" aria-label="Zeitpunkt in der Einblendung">
+              <span id="cpTime"></span>
+            </div>
+            <div class="hint" id="cpInfo" role="status"></div>
+            <details class="more">
+              <summary>So kommt die Einblendung in Premiere Pro</summary>
+              <p>ZIP entpacken, „Datei › Importieren“, das erste Bild auswählen und „Bildsequenz“ anhaken. Der Hintergrund ist transparent. „Alle Punkte“ legt je Punkt eine Sequenz in einen eigenen Ordner.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Story-Creator -->
     <section id="panel-story" class="panel" role="tabpanel" aria-labelledby="tab-story" hidden>
       <div class="studio" id="pcCard">
@@ -406,6 +474,7 @@
 <script src="js/mp4.js"></script>
 <script src="js/postcard.js"></script>
 <script src="js/daycard.js"></script>
+<script src="js/caption.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
