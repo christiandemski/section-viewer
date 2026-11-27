@@ -300,7 +300,7 @@ const CP_ANIMS = {
         const p = EASE.out(seg(ti, 0.1, 0.45));
         cpText(g, {font: L.fT, ls: L.ls, text: k.tag, color: c.accent, y: L.tagY}, tx, ty, {dx: -(1 - p) * 20 * u, alpha: p});
       }
-      const pv = EASE.out(seg(ti, 0.15, 1.25)), punch = 1 + 0.07 * Math.sin(Math.PI * seg(ti, 1.25, 1.5));
+      const pv = EASE.out(seg(ti, 0.15, 1.25)), punch = k.num ? 1 + 0.07 * Math.sin(Math.PI * seg(ti, 1.25, 1.5)) : 1;
       const cx = tx + L.numW / 2, cy = ty + L.numY - L.N * 0.37;
       g.save();
       g.translate(cx, cy); g.scale(punch, punch); g.translate(-cx, -cy);
@@ -383,11 +383,11 @@ const CP_ANIMS = {
       const fT = c.F(c.wght, 18 * u), fB = c.F(c.wght, N), fS = c.F(c.light, 22 * u);
       // Kilometer ohne Beschriftung: „KM“ klein über der Zahl
       const tag = k.tag || k.unit.toUpperCase(), tagW = tag ? cpWidth(fT, tag, ls) : 0;
-      const sw = Math.max(cpWidth(fB, k.big), tagW) + 2 * pad;
+      const big = k.value ?? k.big, sw = Math.max(cpWidth(fB, big), tagW) + 2 * pad;
       const tagY = tag ? 0.8 * pad + 18 * u * 0.74 : 0, bigY = (tag ? tagY + 12 * u : 0.8 * pad) + N * 0.74;
       const sh = bigY + N * (k.num ? 0.04 : 0.24) + 0.9 * pad, ex = 0.08 * sh;
       const pw = k.sub ? cpWidth(fS, k.sub) + 32 * u : 0, ph = 22 * u * 1.9;
-      return {pad, N, ls, fT, fB, fS, tag, sw, sh, tagY, bigY, ex, pw, ph, W: Math.ceil(sw + pw + 2 * c.M), H: Math.ceil(sh + 2 * ex + 2 * c.M)};
+      return {pad, N, ls, fT, fB, fS, tag, big, sw, sh, tagY, bigY, ex, pw, ph, W: Math.ceil(sw + pw + 2 * c.M), H: Math.ceil(sh + 2 * ex + 2 * c.M)};
     },
     // Schild klappt auf und federt nach, ein Glanz läuft darüber, der Zusatz schiebt sich dahinter hervor
     draw(g, c, k, L, {ti}) {
@@ -416,7 +416,7 @@ const CP_ANIMS = {
       g.lineWidth = 2.5 * u; g.strokeStyle = c.text; g.stroke();
       g.fillStyle = c.text; g.textAlign = 'center';
       if (L.tag) { g.font = L.fT; g.letterSpacing = L.ls; g.fillText(L.tag, cx, y + L.tagY); g.letterSpacing = '0px'; }
-      g.font = L.fB; g.fillText(k.big, cx, y + L.bigY);
+      g.font = L.fB; g.fillText(L.big, cx, y + L.bigY);
       const ps = seg(ti, 0.55, 1);
       if (ps > 0 && ps < 1) {
         g.beginPath(); g.roundRect(x, y, L.sw, L.sh, rad); g.clip();
@@ -485,7 +485,8 @@ function cpConfig(r) {
     // ganze Kilometer ohne, alles andere mit einer Nachkommastelle; Halbmarathon und Marathon beschriftet
     const km = cpDist(r, c) / 1000, dec = Math.abs(km - Math.round(km)) < 0.05 ? 0 : 1, to = Math.round(km * 10 ** dec);
     const race = isRun() && c.scope !== 'stage' && RACE_MARKS.find(([m]) => m > 20000 && Math.abs(r.dist - m) < 150);
-    Object.assign(k, {num: {to, dec}, big: cpNum(to, dec), unit: 'km', tag: label || (race ? race[1] : '')});
+    // value: nur die Zahl, für Zähler und Schild, die die Einheit selbst setzen
+    Object.assign(k, {num: {to, dec}, value: cpNum(to, dec), big: cpNum(to, dec) + ' km', unit: 'km', tag: label || (race ? race[1] : '')});
   } else {
     // ohne Ortsnamen steht die Beschriftung oder der Kilometer an seiner Stelle
     Object.assign(k, {big: place || label || 'km ' + fmtKm(cpDist(r, c), 1), tag: place ? label : ''});
