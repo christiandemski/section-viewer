@@ -105,6 +105,101 @@ function cpOdometer(g, c, L, num, v, x, base) {
 const MOUNTAIN = [[0, 1], [0.34, 0.18], [0.5, 0.47], [0.66, 0.29], [1, 1]];
 // Nachpulsen der Stecknadel alle 2,5 s, solange die Einblendung steht
 const cpPulse = h => { const q = h % 2.5 - 1.2; return q > 0 ? q / 1.1 : 0; };
+// Laufschuh von der Seite, Spitze nach rechts; Ursprung unten an der Ferse, L = Länge
+function cpShoe(g, c, L) {
+  const P = (x, y) => [x * L, y * L];
+  g.beginPath();
+  g.moveTo(...P(0.03, -0.1));
+  g.bezierCurveTo(...P(0, -0.22), ...P(0.02, -0.36), ...P(0.09, -0.41));
+  g.lineTo(...P(0.22, -0.41));
+  g.quadraticCurveTo(...P(0.27, -0.31), ...P(0.38, -0.32));
+  g.lineTo(...P(0.6, -0.25));
+  g.bezierCurveTo(...P(0.78, -0.2), ...P(0.93, -0.16), ...P(0.975, -0.085));
+  g.closePath();
+  g.fillStyle = c.accent; g.fill();
+  cpShadow(g, c, false);
+  // Sohle mit leicht hochgezogener Spitze
+  g.beginPath();
+  g.moveTo(...P(0.02, -0.115)); g.lineTo(...P(0.97, -0.08));
+  g.quadraticCurveTo(...P(1.02, -0.06), ...P(0.98, -0.03));
+  g.quadraticCurveTo(...P(0.93, 0), ...P(0.82, 0));
+  g.lineTo(...P(0.06, 0)); g.quadraticCurveTo(...P(0, 0), ...P(0, -0.05));
+  g.closePath();
+  g.fillStyle = c.text; g.fill();
+  // Schnürung quer über den Rist, zwei Streifen an der Seite
+  g.lineWidth = 0.022 * L; g.strokeStyle = c.text;
+  g.beginPath();
+  for (const f of [0.25, 0.55, 0.85]) { const x = 0.38 + 0.22 * f, y = -0.3 + 0.07 * f; g.moveTo(...P(x, y)); g.lineTo(...P(x - 0.015, y + 0.05)); }
+  for (const d of [0, 0.08]) { g.moveTo(...P(0.4 + d, -0.13)); g.lineTo(...P(0.5 + d, -0.235)); }
+  g.stroke();
+}
+// Kurze Striche, die beim Aufsetzen nach außen spritzen; p 0…1, dir dreht den Fächer
+function cpDust(g, c, x, y, p, dir = 0) {
+  if (p <= 0 || p >= 1) return;
+  const u = c.u;
+  g.lineWidth = 3 * u; g.strokeStyle = c.text; g.globalAlpha = 1 - p;
+  g.beginPath();
+  for (const a of [-2.6, -2.15, -1.7, -1.35, -0.95, -0.5]) {
+    const b = a + dir, r0 = (8 + 22 * p) * u, r1 = r0 + 10 * u * (1 - p);
+    g.moveTo(x + Math.cos(b) * r0, y + Math.sin(b) * r0); g.lineTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1);
+  }
+  g.stroke(); g.globalAlpha = 1;
+}
+// Speichenrad, um den Winkel a gedreht
+function cpWheel(g, c, cx, cy, R, a) {
+  const u = c.u;
+  g.beginPath(); g.arc(cx, cy, R - 2.5 * u, 0, Math.PI * 2); g.lineWidth = 5 * u; g.strokeStyle = c.text; g.stroke();
+  cpShadow(g, c, false);
+  g.beginPath(); g.arc(cx, cy, R - 7 * u, 0, Math.PI * 2); g.lineWidth = 2 * u; g.strokeStyle = c.accent; g.stroke();
+  g.beginPath();
+  for (let n = 0; n < 12; n++) { const b = a + n * Math.PI / 6; g.moveTo(cx, cy); g.lineTo(cx + Math.cos(b) * (R - 8 * u), cy + Math.sin(b) * (R - 8 * u)); }
+  g.lineWidth = 1.2 * u; g.strokeStyle = c.text; g.stroke();
+  // Ventil und Nabe; das Ventil zeigt die Drehung auch bei feinen Speichen
+  g.beginPath(); g.arc(cx + Math.cos(a) * (R - 7 * u), cy + Math.sin(a) * (R - 7 * u), 2.5 * u, 0, Math.PI * 2);
+  g.moveTo(cx + 4 * u, cy); g.arc(cx, cy, 4 * u, 0, Math.PI * 2); g.fillStyle = c.accent; g.fill();
+}
+// Wegweiser-Brett mit Spitze nach rechts; x, y oben links
+function cpArrow(g, x, y, w, h, tip, rad) {
+  g.beginPath();
+  g.moveTo(x + rad, y); g.lineTo(x + w - tip, y); g.lineTo(x + w, y + h / 2); g.lineTo(x + w - tip, y + h);
+  g.lineTo(x + rad, y + h); g.arcTo(x, y + h, x, y + h - rad, rad); g.lineTo(x, y + rad); g.arcTo(x, y, x + rad, y, rad);
+  g.closePath();
+}
+// Schwingt vom Winkel a0 aus und kommt bei p = 1 zur Ruhe
+const cpSwing = (p, a0) => p <= 0 ? a0 : a0 * (1 - p) * Math.exp(-3 * p) * Math.cos(3 * Math.PI * p);
+// Fallblatt: feste Zeichenfolge je Stelle, damit Vorschau und Export gleich aussehen
+const FLAP_POOL = {d: '0123456789', a: 'ABCDEFGHIKLMNOPRSTUVWZ'};
+function cpFlaps(text, start, gap) {
+  return [...text].map((ch, i) => {
+    const pool = /\d/.test(ch) ? FLAP_POOL.d : /\p{L}/u.test(ch) ? FLAP_POOL.a : '';
+    const n = pool ? 3 + (i * 7 + 3) % 4 : 1, seq = [' '];
+    for (let j = 1; j < n; j++) seq.push(pool[(i * 13 + j * 7 + text.length) % pool.length]);
+    seq.push(ch);
+    return {seq, t0: start + i * gap};
+  });
+}
+// Eine Stelle zum Zeitpunkt ti: die obere Hälfte klappt nach unten und gibt das nächste Zeichen frei
+function cpFlap(g, c, L, f, x, y, ti) {
+  const {cw, ch, fd} = L, mid = y + ch / 2, last = f.seq.length - 1;
+  const q = (ti - f.t0) / fd, k = q < 0 ? 0 : Math.min(last, Math.floor(q)), fr = k >= last ? 0 : Math.max(0, q - k);
+  const half = (chr, top, sy = 1) => {
+    g.save();
+    cpClip(g, x, top ? y : mid, cw, ch / 2);
+    g.translate(0, mid); g.scale(1, Math.max(0.001, sy)); g.translate(0, -mid);
+    g.beginPath(); g.roundRect(x, y, cw, ch, L.r); g.fillStyle = L.cell; g.fill();
+    if (top) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x, y, cw, ch / 2); }
+    g.font = L.fN; g.fillStyle = c.text; g.textAlign = 'center';
+    g.fillText(chr, x + cw / 2, mid + L.px * 0.36);
+    g.restore();
+  };
+  const cur = f.seq[k], next = f.seq[Math.min(last, k + 1)];
+  if (fr <= 0) { half(cur, true); half(cur, false); }
+  else {
+    half(next, true); half(cur, false);
+    if (fr < 0.5) half(cur, true, 1 - 2 * fr); else half(next, false, 2 * fr - 1);
+  }
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, mid - c.u, cw, 2 * c.u);
+}
 
 // ---------- Animationen ----------
 // layout(c, k) bestimmt Größe (W, H) und Lage, draw(g, c, k, L, {ti, hold}) zeichnet zum Zeitpunkt ti der Einblendung
@@ -429,6 +524,187 @@ const CP_ANIMS = {
       g.restore();
     },
   },
+
+  shoe: {label: 'Laufschuh', in: 1.3,
+    layout(c, k) {
+      const u = c.u, B = cpLines(c, k, k.num ? 60 : 44), pad = c.bgFill ? 18 * u : 6 * u, SL = 150 * u;
+      const bw = B.w + 2 * pad, bh = B.h + 1.7 * pad, cw = Math.max(bw, SL), top = 0.45 * SL;
+      const bx = c.M + (cw - bw) / 2, by = c.M + top;
+      // Schuh mittig über dem Wert, die Sohle auf dessen Unterkante; rechts Platz für den Absprung
+      return {B, pad, SL, bw, bh, bx, by, hx: c.M + (cw - SL) / 2, gy: by + bh,
+        W: Math.ceil(cw + 2 * c.M + 0.4 * SL), H: Math.ceil(top + bh + 2 * c.M + 12 * u)};
+    },
+    // Schuh setzt mit der Ferse auf, rollt ab und stößt sich über die Spitze ab; dabei springt der Wert hervor
+    draw(g, c, k, L, {ti}) {
+      const u = c.u, {SL, hx, gy} = L;
+      const pv = seg(ti, 0.6, 1.05);
+      if (pv > 0) {
+        const s = 0.55 + 0.45 * EASE.back(pv), cx = L.bx + L.bw / 2, cy = L.by + L.bh, a = Math.min(1, pv * 2.5);
+        g.save();
+        g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+        g.globalAlpha = a;
+        cpPanel(g, c, L.bx, L.by, L.bw, L.bh);
+        cpShadow(g, c, true);
+        for (const ln of L.B.lines) cpText(g, ln, L.bx + L.pad, L.by + 0.85 * L.pad, {alpha: a});
+        g.restore();
+      }
+      // Abdruck der Sohle, bis der Wert ihn ablöst
+      const pa = seg(ti, 0.42, 0.5) * (1 - seg(ti, 0.62, 0.95));
+      if (pa > 0) {
+        cpShadow(g, c, false);
+        g.globalAlpha = 0.4 * pa; g.fillStyle = c.accent;
+        g.beginPath(); g.ellipse(hx + SL / 2, gy, SL * 0.5, 5 * u, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      }
+      cpDust(g, c, hx, gy, seg(ti, 0.3, 0.6), -0.3);
+      cpDust(g, c, hx + SL, gy, seg(ti, 0.44, 0.74), 0.3);
+      const fall = EASE.inOut(seg(ti, 0, 0.3)), roll = EASE.out(seg(ti, 0.3, 0.44)), lift = seg(ti, 0.58, 0.82), off = EASE.inOut(seg(ti, 0.74, 1.1));
+      if (off >= 1 || ti <= 0) return;
+      g.save();
+      g.globalAlpha = Math.min(1, ti * 5) * (1 - off);
+      if (lift > 0) {
+        // Abstoßen: um die Spitze kippen, dann nach rechts oben davon
+        g.translate(hx + SL + off * 70 * u, gy - off * 0.6 * SL);
+        g.rotate(0.6 * EASE.inOut(lift) + 0.25 * off);
+        g.translate(-SL, 0);
+      } else {
+        // Aufsetzen auf der Ferse, die Spitze noch oben; beim Abrollen kurz gestaucht
+        const squash = 1 - 0.07 * Math.sin(Math.PI * seg(ti, 0.42, 0.56));
+        g.translate(hx - (1 - fall) * 60 * u, gy - (1 - fall) * 0.5 * SL);
+        g.rotate(-0.4 * (1 - roll));
+        g.scale(1 / squash, squash);
+      }
+      cpShadow(g, c, true);
+      cpShoe(g, c, SL);
+      g.restore();
+    },
+  },
+
+  wheel: {label: 'Laufrad', in: 1.25,
+    layout(c, k) {
+      const u = c.u, B = cpLines(c, k), pad = c.bgFill ? 18 * u : 4 * u, R = 28 * u, gap = 18 * u;
+      const ih = Math.max(B.h + 12 * u, 2 * R + 3 * u), w = 2 * pad + B.w + gap + 2 * R, h = ih + 1.7 * pad;
+      const track = c.M + 0.85 * pad + ih;
+      // Text steht auf der Spur, das Rad rollt von links bis rechts neben den Text
+      return {B, pad, R, w, h, track, ty: track - 12 * u - B.h, cy: track - 2 * u - R,
+        x0: c.M + pad + R, x1: c.M + pad + B.w + gap + R, W: Math.ceil(w + 2 * c.M), H: Math.ceil(h + 2 * c.M)};
+    },
+    // Ein Rad rollt herein, zieht die Spur und gibt dahinter Ort oder Kilometer frei
+    draw(g, c, k, L, {ti}) {
+      if (ti <= 0) return;
+      const u = c.u, x = c.M, y = c.M, p = seg(ti, 0, 1.15), cx = L.x0 + (L.x1 - L.x0) * EASE.out(p);
+      g.save();
+      cpClip(g, x, 0, cx + L.R + L.pad - x, L.H);
+      cpPanel(g, c, x, y, L.w, L.h);
+      g.restore();
+      cpShadow(g, c, true);
+      g.fillStyle = c.accent; g.fillRect(x + L.pad, L.track - 1.5 * u, cx - x - L.pad, 3 * u);
+      g.save();
+      cpClip(g, x, 0, cx - 0.6 * L.R - x, L.H);
+      L.B.lines.forEach((ln, n) => {
+        const q = EASE.out(seg(ti, 0.15 + 0.1 * n, 0.75 + 0.1 * n));
+        cpText(g, ln, x + L.pad, L.ty, {dy: (1 - q) * 14 * u});
+      });
+      g.restore();
+      g.globalAlpha = Math.min(1, ti * 6);
+      cpShadow(g, c, true);
+      cpWheel(g, c, cx, L.cy, L.R, (cx - L.x0) / L.R);
+      g.globalAlpha = 1;
+    },
+  },
+
+  post: {label: 'Wegweiser', in: 1.45,
+    layout(c, k) {
+      const u = c.u, pad = 18 * u, ls = 2 * u + 'px', N = (k.num ? 60 : 42) * u;
+      const fT = c.F(c.wght, 17 * u), fB = c.F(c.wght, N), fS = c.F(c.light, 22 * u);
+      const tagW = k.tag ? cpWidth(fT, k.tag, ls) : 0, tagY = k.tag ? 0.75 * pad + 17 * u * 0.74 : 0;
+      const bigY = (k.tag ? tagY + 8 * u : 0.75 * pad) + N * 0.74, sh = bigY + N * (k.num ? 0.06 : 0.24) + 0.7 * pad;
+      const sw = Math.max(cpWidth(fB, k.big), tagW) + 2 * pad + 0.4 * sh;
+      const subH = k.sub ? 22 * u * 1.9 : 0, subW = k.sub ? cpWidth(fS, k.sub) + 2 * pad + 0.4 * subH : 0;
+      const pw = 10 * u, px = c.M + 8 * u, sx = px + pw / 2, sy = c.M + 16 * u, s2y = sy + sh + 10 * u;
+      const ground = (k.sub ? s2y + subH : sy + sh) + 30 * u;
+      return {pad, ls, fT, fB, fS, tagY, bigY, sh, sw, subH, subW, pw, px, sx, sy, s2y, ground,
+        W: Math.ceil(sx + Math.max(sw, subW) + c.M), H: Math.ceil(ground + c.M)};
+    },
+    // Pfosten wächst aus dem Boden, die Schilder klappen herunter und pendeln aus
+    draw(g, c, k, L, {ti}) {
+      const u = c.u, rad = Math.min(c.rad, 8 * u), pp = EASE.out(seg(ti, 0, 0.35));
+      if (pp <= 0) return;
+      cpShadow(g, c, true);
+      const top = L.ground - (L.ground - L.sy + 8 * u) * pp;
+      g.fillStyle = c.text;
+      g.beginPath(); g.roundRect(L.px, top, L.pw, L.ground - top, [L.pw / 2, L.pw / 2, 0, 0]); g.fill();
+      g.fillRect(L.px - 10 * u, L.ground - 3 * u, L.pw + 20 * u, 3 * u);
+      const board = (t0, by, w, h, a0, fill, fn) => {
+        const p = seg(ti, t0, t0 + 1);
+        if (p <= 0) return;
+        g.save();
+        // schwingt wie eine Tür am Pfosten auf; abgewandt etwas dunkler
+        const sx = Math.max(0.001, Math.cos(cpSwing(p, a0)));
+        g.translate(L.sx, 0); g.scale(sx, 1); g.translate(-L.sx, 0);
+        cpShadow(g, c, true);
+        cpArrow(g, L.sx, by, w, h, 0.4 * h, rad); g.fillStyle = fill; g.fill();
+        cpShadow(g, c, false);
+        fn();
+        if (sx < 1) { cpArrow(g, L.sx, by, w, h, 0.4 * h, rad); g.fillStyle = `rgba(0,0,0,${0.45 * (1 - sx)})`; g.fill(); }
+        // Schraube am Pfosten
+        g.beginPath(); g.arc(L.sx + 3 * u, by + h / 2, 3 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+        g.restore();
+      };
+      board(0.25, L.sy, L.sw, L.sh, Math.PI / 2, c.accent, () => {
+        g.fillStyle = c.text; g.textAlign = 'left';
+        if (k.tag) { g.font = L.fT; g.letterSpacing = L.ls; g.fillText(k.tag, L.sx + L.pad, L.sy + L.tagY); g.letterSpacing = '0px'; }
+        g.font = L.fB; g.fillText(k.big, L.sx + L.pad, L.sy + L.bigY);
+      });
+      if (k.sub) board(0.42, L.s2y, L.subW, L.subH, Math.PI / 2, c.bgFill || rgba(c.bgCol, 0.8), () => {
+        g.font = L.fS; g.fillStyle = c.text; g.textAlign = 'left';
+        g.fillText(k.sub, L.sx + L.pad, L.s2y + L.subH / 2 + 22 * u * 0.36);
+      });
+    },
+  },
+
+  flap: {label: 'Fallblatt',
+    layout(c, k) {
+      const text = k.num ? k.value : k.big.toUpperCase(), chars = [...text];
+      // lange Namen kleiner, damit die Tafel nicht übers halbe Bild reicht
+      const u = c.u, pad = c.bgFill ? 16 * u : 0, px = (k.num ? 64 : 42 * Math.min(1, Math.max(0.7, 16 / chars.length))) * u, ls = 2 * u + 'px';
+      const fN = c.F(c.wght, px), fT = c.F(c.wght, 18 * u), fS = c.F(c.light, 22 * u), fU = c.F(c.wght, px * 0.42);
+      // gleich breite Zellen wie auf der Anzeigetafel
+      const cw = Math.ceil(Math.max(...chars.map(ch => cpWidth(fN, ch)), cpWidth(fN, '0')) + 12 * u), ch = Math.round(px * 1.25), gap = 4 * u;
+      const fd = 0.065, flaps = cpFlaps(text, 0.15, Math.min(0.06, 0.9 / chars.length));
+      const done = Math.max(...flaps.map(f => f.t0 + (f.seq.length - 1) * fd));
+      const unitW = k.num ? 10 * u + cpWidth(fU, k.unit) : 0, rowW = chars.length * (cw + gap) - gap + unitW;
+      const tagH = k.tag ? 18 * u * 0.74 + 12 * u : 0, subY = tagH + ch + 12 * u + 22 * u * 0.74;
+      const w = Math.max(rowW, k.tag ? cpWidth(fT, k.tag, ls) : 0, k.sub ? cpWidth(fS, k.sub) : 0) + 2 * pad;
+      const h = (k.sub ? subY + 22 * u * 0.24 : tagH + ch) + 2 * pad;
+      return {pad, px, fN, fT, fS, fU, ls, flaps, cw, ch, gap, fd, done, r: Math.min(c.rad, 6 * u), cell: rgba(c.bgCol, 0.92),
+        tagH, subY, rowW, w, h, in: done + (k.sub ? 0.45 : 0.25), W: Math.ceil(w + 2 * c.M), H: Math.ceil(h + 2 * c.M)};
+    },
+    // Anzeigetafel: jede Stelle blättert durch einige Zeichen, bis Ort oder Kilometer stehen
+    draw(g, c, k, L, {ti}) {
+      const u = c.u, x = c.M + L.pad, y = c.M + L.pad, pa = EASE.out(seg(ti, 0, 0.25));
+      if (pa <= 0) return;
+      g.globalAlpha = pa;
+      cpPanel(g, c, c.M, c.M, L.w, L.h);
+      cpShadow(g, c, true);
+      if (k.tag) {
+        g.font = L.fT; g.letterSpacing = L.ls; g.fillStyle = c.accent; g.textAlign = 'left';
+        g.fillText(k.tag, x, y + 18 * u * 0.74); g.letterSpacing = '0px';
+      }
+      const cy = y + L.tagH;
+      L.flaps.forEach((f, i) => cpFlap(g, c, L, f, x + i * (L.cw + L.gap), cy, ti));
+      cpShadow(g, c, true);
+      if (k.num) {
+        const p = EASE.out(seg(ti, L.done - 0.1, L.done + 0.2));
+        g.globalAlpha = pa * p; g.font = L.fU; g.fillStyle = c.accent; g.textAlign = 'left';
+        g.fillText(k.unit, x + L.rowW - cpWidth(L.fU, k.unit) - (1 - p) * 10 * u, cy + L.ch / 2 + L.px * 0.36);
+      }
+      if (k.sub) {
+        const p = EASE.out(seg(ti, L.done, L.done + 0.4));
+        cpText(g, {font: L.fS, text: k.sub, color: c.textDim, y: L.subY}, x, y, {alpha: pa * p, dy: (1 - p) * 8 * u});
+      }
+      g.globalAlpha = 1;
+    },
+  },
 };
 
 // ---------- Bedienelemente ----------
@@ -461,8 +737,11 @@ function cpSportChanged(design) {
 
 const cp = {cfg: null, rows: [], raf: 0, play: 0, busy: false, cancel: false, fonts: new Set(), placeRun: 0};
 
-// Eigene Liste oder, wenn leer, die eigenen Punkte der Tabelle
-const cpPoints = () => parseCustom($('cpAt').value.trim() || $('custom').value).out.sort((a, b) => a.dist - b.dist);
+// Eigene Liste oder, wenn leer, die Punkte der Tabelle: Standard-Abschnitte, Wettkampf-Marken (wenn angehakt) und eigene Punkte
+function cpPoints() {
+  const own = $('cpAt').value.trim();
+  return own ? parseCustom(own).out.sort((a, b) => a.dist - b.dist) : state.rows.filter(r => !r.end);
+}
 
 function cpConfig(r) {
   const T = state.track, s = +$('ovSize').value, u = s * ovNum('ovScale', 100, 50, 300) / 100;
@@ -523,7 +802,7 @@ function cpDraw(cv, c, t) {
 async function cpFonts(list) {
   let fresh = false;
   for (const c of list) {
-    const text = '0123456789,· km' + [c.k.tag, c.k.big, c.k.sub, c.L.rest || ''].join('');
+    const text = '0123456789,· km' + FLAP_POOL.a + [c.k.tag, c.k.big, c.k.big.toUpperCase(), c.k.sub, c.L.rest || ''].join('');
     for (const spec of [c.F(c.wght, 40), c.F(c.light, 40)]) {
       const id = spec + '|' + text;
       if (cp.fonts.has(id)) continue;
@@ -565,7 +844,7 @@ function cpUpdate() {
   $('cpFetch').hidden = !cp.placeRun && !(T.hasGps && !km && rows.some(x => placeKey(x) && !placeOf(x)));
   if (!r) {
     cp.cfg = null;
-    $('cpInfo').textContent = 'Keine Punkte: unter „Punkte“ oder „Eigene Punkte“ eintragen, z. B. ' + (isRun() ? '10 21,1 30 42,2' : '12,5 @14:35') + '.';
+    $('cpInfo').textContent = 'Keine Punkte: Standard-Abschnitte wählen oder unter „Punkte“ eintragen, z. B. ' + (isRun() ? '10 21,1 30 42,2' : '12,5 @14:35') + '.';
     cpRender();
     return;
   }

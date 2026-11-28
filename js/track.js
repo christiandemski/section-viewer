@@ -254,8 +254,9 @@ function update() {
   const total = T.dist[T.n - 1];
   const rows = [];
   const add = r => { if (!rows.some(x => Math.abs(x.dist - r.dist) < 1)) rows.push(r); };
-  for (let k = 0; k < S.length - 1; k++) add(rowAt({i: S[k + 1].start - 1, f: 0}, 'Ende Tag ' + (k + 1)));
-  add(rowAt({i: T.n - 1, f: 0}, 'Ziel'));
+  // end: Tagesende und Ziel, die die Einblendung nicht übernimmt
+  for (let k = 0; k < S.length - 1; k++) add({...rowAt({i: S[k + 1].start - 1, f: 0}, 'Ende Tag ' + (k + 1)), end: true});
+  add({...rowAt({i: T.n - 1, f: 0}, 'Ziel'), end: true});
   if (isRun() && $('race').checked) for (const [d, label] of RACE_MARKS) if (d < total - 1) add(rowAt(locate(T.dist, d), label));
   const {out, bad} = parseCustom($('custom').value);
   out.forEach(add);
